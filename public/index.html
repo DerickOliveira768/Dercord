@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat em Tempo Real</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- MODAL DE CRIAR SALA / GRUPO -->
+    <div class="modal-overlay" id="modal-criar-sala">
+        <div class="modal-box">
+            <div class="modal-header-row">
+                <h3>Criar Sala ou Grupo</h3>
+                <button type="button" class="btn-fechar-modal" id="btn-fechar-modal-sala">✕</button>
+            </div>
+            <p class="modal-desc">Crie um espaço para conversar com pessoas de interesse em comum.</p>
+
+            <form id="form-criar-sala">
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <div class="tipo-sala-opcoes">
+                        <label class="radio-card">
+                            <input type="radio" name="tipo-sala" value="grupo" checked>
+                            <span>👥 Grupo</span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="tipo-sala" value="sala">
+                            <span># Sala Pública</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-nome-sala">Nome do grupo ou sala</label>
+                    <input type="text" id="input-nome-sala" placeholder="ex: projetos-dev, jogos, musica" required autocomplete="off">
+                </div>
+
+                <p class="auth-erro" id="sala-erro"></p>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-secundario" id="btn-cancelar-sala">Cancelar</button>
+                    <button type="submit" class="btn-primary">Criar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="discord-app">
+        <!-- Coluna 1: Barra estreita com Chat Geral + Botão Criar Grupo + Fotos dos utilizadores online -->
+        <nav class="server-rail">
+            <div class="rail-item ativo" data-atalho="Geral" title="Chat Geral">💬</div>
+            <div class="rail-item rail-add-group" id="rail-criar-grupo" title="Criar novo grupo ou sala">+</div>
+            <div class="rail-divider"></div>
+            
+            <!-- Aqui entram as fotos dos outros utilizadores online -->
+            <div id="rail-usuarios" class="rail-usuarios-lista"></div>
+
+            <div class="rail-bottom">
+                <div class="rail-divider"></div>
+                <div class="rail-item" id="rail-atalho-avatar" title="Alterar foto de perfil">📷</div>
+                <div class="rail-item" id="rail-atalho-emoji" title="Abrir emojis">😀</div>
+            </div>
+        </nav>
+
+        <!-- Coluna 2: Painel de canais/grupos, utilizadores online e perfil no rodapé -->
+        <aside class="channel-sidebar">
+            <div class="server-header">
+                <span>Dercord</span>
+                <span class="chevron">⌄</span>
+            </div>
+
+            <!-- Barra de pesquisa -->
+            <div class="search-container">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="input-pesquisa" placeholder="Pesquisar" autocomplete="off">
+                    <button type="button" id="btn-limpar-pesquisa" style="display: none;">✕</button>
+                </div>
+            </div>
+
+            <!-- Lista de salas/grupos e utilizadores -->
+            <div class="channels-scroll">
+                <div class="category-header-row">
+                    <span class="category-title">⌄ SALAS &amp; GRUPOS</span>
+                    <button type="button" class="btn-add-channel" id="btn-abrir-modal-sala" title="Criar grupo ou sala">+</button>
+                </div>
+                <ul id="lista-canais">
+                    <li class="usuario-item ativo" data-usuario="Geral">
+                        <span class="hash">#</span>
+                        <span class="nome-lista">general-chat</span>
+                    </li>
+                </ul>
+
+                <div class="category-title" style="margin-top: 16px;">⌄ USUÁRIOS ONLINE</div>
+                <ul id="lista-usuarios"></ul>
+            </div>
+
+            <!-- Login / Perfil fixo no canto inferior -->
+            <div class="user-panel">
+                <button type="button" id="btn-avatar" title="Escolher foto de perfil">
+                    <img id="preview-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23b5bac1'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="Avatar">
+                    <span class="user-status-dot" id="dot-meu-status"></span>
+                </button>
+                <input type="file" id="input-avatar" accept="image/*" style="display: none;">
+
+                <!-- Formulário de Login/Cadastro integrado -->
+                <div class="login-info" id="area-login-inline">
+                    <input type="text" id="auth-nome" placeholder="Seu usuário..." autocomplete="off">
+                    <div class="auth-inline-row">
+                        <input type="password" id="auth-senha" placeholder="Senha...">
+                        <button type="button" id="btn-inline-entrar" title="Entrar na conta">Entrar</button>
+                        <button type="button" id="btn-inline-cadastrar" title="Criar nova conta">Criar</button>
+                    </div>
+                    <span id="status-login" class="status-login-texto">Faça login para conversar</span>
+                </div>
+
+                <!-- Exibido após autenticado -->
+                <div class="login-info" id="area-perfil-logado" style="display: none;">
+                    <input type="text" id="nome" disabled autocomplete="off">
+                    <span class="status-login-texto online">Online</span>
+                </div>
+
+                <button type="button" id="btn-logout" title="Sair da conta" style="display: none;">🚪</button>
+            </div>
+        </aside>
+
+        <!-- Coluna 3: Área principal do chat -->
+        <main class="chat-main">
+            <header class="chat-header">
+                <div class="chat-header-left">
+                    <span class="header-hash" id="header-simbolo">#</span>
+                    <img id="avatar-conversa" class="avatar-header" src="" alt="" style="display: none;">
+                    <span id="titulo-conversa">general-chat</span>
+                    <span id="badge-tipo-conversa" class="header-badge" style="display: none;">Grupo</span>
+                </div>
+                <div class="chat-header-right">
+                    <span class="header-hint" id="contador-mensagens">0 mensagens</span>
+                </div>
+            </header>
+
+            <!-- Feed de mensagens estilo Discord -->
+            <ul id="mensagens"></ul>
+
+            <!-- Pré-visualização de imagem anexada -->
+            <div class="preview-container" id="preview-container">
+                <div class="preview-info">
+                    <img id="preview-img" src="" alt="Prévia">
+                    <span>Imagem anexada pronta para envio</span>
+                </div>
+                <button type="button" id="btn-cancelar-img" title="Remover imagem">✕</button>
+            </div>
+
+            <!-- Barra de status de gravação de áudio -->
+            <div class="gravacao-container" id="gravacao-container">
+                <div class="gravacao-info">
+                    <span class="gravacao-dot"></span>
+                    <span>Gravando áudio... <strong id="tempo-gravacao">00:00</strong></span>
+                </div>
+                <div class="gravacao-acoes">
+                    <button type="button" id="btn-cancelar-audio" title="Cancelar gravação">Cancelar</button>
+                    <button type="button" id="btn-enviar-audio" title="Parar e enviar áudio">Enviar Áudio ➤</button>
+                </div>
+            </div>
+
+            <!-- Barra de digitação estilo Discord -->
+            <div class="chat-input-wrapper">
+                <form id="form-chat">
+                    <button type="button" class="btn-plus" id="btn-imagem" title="Anexar imagem">+</button>
+                    <input type="file" id="input-imagem" accept="image/*" style="display: none;">
+
+                    <input type="text" id="mensagem" placeholder="Faça login no canto inferior esquerdo para conversar..." autocomplete="off">
+
+                    <button type="button" class="btn-icone" id="btn-gravar-audio" title="Gravar áudio">🎤</button>
+                    <button type="button" class="btn-icone" id="btn-emoji" title="Emojis">😊</button>
+                    <button type="submit" class="btn-enviar" title="Enviar">➤</button>
+                </form>
+            </div>
+
+            <!-- Gaveta inferior de Emojis -->
+            <div class="emoji-drawer" id="emoji-picker">
+                <div class="emoji-drawer-header">
+                    <span class="emoji-tab ativo">Emoji</span>
+                    <input type="text" id="busca-emoji" placeholder="Encontre o emoji perfeito" autocomplete="off">
+                </div>
+                <div class="emoji-grid" id="emoji-grid"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
